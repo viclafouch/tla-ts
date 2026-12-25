@@ -1339,6 +1339,7 @@ const compileOperator = (registry: Registry, operator: NativeOperator) => {
     const source = `"use strict";
 return function ${closure.name.replace(/\W/g, "_")}(${carriers.join(", ")}) { for (;;) { ${params.map((param, index) => `const ${param} = ${carriers[index]};`).join(" ")}${declare(block)} ${body} } };`;
     // eslint-disable-next-line no-new-func
+    if (process.env.TLA_BENCH_NO_GENERATED !== undefined) return undefined;
     const factory = new Function("H,X,startup,R", source);
     const native: NativeFunction = factory(
       HELPERS,

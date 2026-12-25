@@ -11367,6 +11367,7 @@ export const runTypedSearch = (
   environment: Environment,
   check: TypedCheck,
 ): TypedResult | TlaError | undefined => {
+  if (process.env.TLA_BENCH_NO_GENERATED !== undefined) return undefined;
   const lazyFunctions = environment.startupValues.flatMap((value) =>
     typeof value === "object" && value.kind === "LazyFunction" && !value.enumerated ? [value] : [],
   );
@@ -11414,6 +11415,7 @@ const runConstant = (program: Program, compiled: Compiled) => {
 };
 
 export const holdsTypedAssumption = (environment: Environment, expression: Expression): boolean =>
+  process.env.TLA_BENCH_NO_GENERATED === undefined &&
   isCompiledConstant(environment, expression) &&
   runPasses(environment, (plains): unknown => {
     const program = createProgram(environment, plains, [], [], true);
@@ -11424,7 +11426,7 @@ export const enumerateTypedFilter = (
   environment: Environment,
   filter: Expression,
 ): SetValue | undefined => {
-  if (!isCompiledConstant(environment, filter)) return undefined;
+  if (process.env.TLA_BENCH_NO_GENERATED !== undefined || !isCompiledConstant(environment, filter)) return undefined;
   const value = runPasses(environment, (plains) => {
     const program = createProgram(environment, plains, [], [], true);
     const compiled = compileConstantExpression(program, filter);

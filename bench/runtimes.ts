@@ -10,7 +10,9 @@ const RUNS = 5;
 const RUNTIMES: [string, string[]][] = [
   ["node", ["node", "--max-old-space-size=6144", CLI]],
   ["bun", ["bun", CLI]],
-  ["bun-no-cache", ["env", "NODE_DISABLE_COMPILE_CACHE=1", "bun", CLI]],
+  ["node-closures", ["env", "TLA_BENCH_NO_GENERATED=1", "node", "--max-old-space-size=6144", CLI]],
+  ["bun-closures", ["env", "TLA_BENCH_NO_GENERATED=1", "bun", CLI]],
+  ["native-closures", ["env", "TLA_BENCH_NO_GENERATED=1", join(PACKAGE, "dist-aot/native/tla")]],
   ["bytecode", [join(PACKAGE, "dist-aot/bytecode/tla")]],
   ["native", [join(PACKAGE, "dist-aot/native/tla")]],
 ];

@@ -259,6 +259,7 @@ export const getIntegerTuple = (elements: readonly Expression[]) => {
 };
 
 export const getIsCodeGenerationAllowed = () => {
+  if (process.env.TLA_BENCH_NO_GENERATED !== undefined) return false;
   try {
     return Boolean(new Function(""));
   } catch (error) {
