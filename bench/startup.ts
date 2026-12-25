@@ -14,17 +14,28 @@ const cases: [string, string, string[]][] = [
   ["philosophers-4w", bench("philosophers"), ["-workers", "4", "-fp", "0", "Philosophers.tla"]],
   ["typescript", programs, ["-workers", "1", "counter.ts"]],
 ];
-const runtimes: [string, string[]][] = [["node", ["node", CLI]], ["bun", ["bun", CLI]], ["bun-empty", ["bun", "-e", "0"]], ["node-empty", ["node", "-e", "0"]]];
+const entries = ["cli", "parallel-worker", "successor-supervisor", "successor-worker", "typed-tier-worker", "sany-standard-data", "host-intl-data"].map((name) => `dist/${name}.js`);
+const variants: [string, string[]][] = [
+  ["split", ["--splitting", "--format=esm"]],
+  ["split-min", ["--splitting", "--format=esm", "--minify"]],
+  ["cjs-bytecode", ["--format=cjs", "--bytecode", "--minify"]],
+];
+const runtimes: [string, string[]][] = [["node", ["node", CLI]], ["bun", ["bun", CLI]]];
+for (const [name, flags] of variants) {
+  const out = join(PACKAGE, `dist-${name}`);
+  const build = spawnSync("bun", ["build", ...entries, "--target=bun", "--packages=external", ...flags, `--outdir=${out}`], { cwd: PACKAGE, encoding: "utf8" });
+  for (const asset of ["js-tla-realm.json", "js-tla-runtime.json", "js-tla-runtime.streams"]) spawnSync("cp", [join(PACKAGE, "dist", asset), out]);
+  const check = spawnSync("bun", [join(out, "cli.js"), "-workers", "4", "Tiny.tla"], { cwd: programs, encoding: "utf8" });
+  console.log("VARIANT", name, "build", build.status, build.stderr.slice(-300), "run", check.status, `${check.stdout}${check.stderr}`.slice(-200).replaceAll("\n", " | "));
+  spawnSync("sh", ["-c", `du -sh ${out}`], { stdio: "inherit" });
+  runtimes.push([name, ["bun", join(out, "cli.js")]]);
+}
 const median = (v: number[]) => v.sort((a, b) => a - b)[v.length >> 1];
 for (const [name, cwd, args] of cases) {
   const times = new Map(runtimes.map(([r]) => [r, [] as number[]]));
-  for (let i = 0; i < 21; i++) for (const [r, command] of runtimes) {
+  for (let i = 0; i < 16; i++) for (const [r, command] of runtimes) {
     const start = performance.now(); spawnSync(command[0], [...command.slice(1), ...(r.endsWith("empty") ? [] : args)], { cwd, stdio: "ignore" });
     if (i > 0) times.get(r)?.push(performance.now() - start);
   }
   console.log(name.padEnd(17), [...times].map(([r, v]) => `${r} ${median(v).toFixed(0)} ms`).join("  "));
-}
-for (const [name, cwd, args] of cases) {
-  const dir = join(process.argv[2], name); mkdirSync(dir, { recursive: true });
-  spawnSync("bun", ["--cpu-prof", "--cpu-prof-interval=100", `--cpu-prof-dir=${dir}`, CLI, ...args], { cwd, stdio: "ignore" });
 }
