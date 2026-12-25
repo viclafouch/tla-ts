@@ -10,10 +10,9 @@ const RUNS = 5;
 const RUNTIMES: [string, string[]][] = [
   ["node", ["node", "--max-old-space-size=6144", CLI]],
   ["bun", ["bun", CLI]],
-  ["bun-canary", [process.env.BUN_CANARY ?? "bun", CLI]],
+  ["bun-no-cache", ["env", "NODE_DISABLE_COMPILE_CACHE=1", "bun", CLI]],
   ["bytecode", [join(PACKAGE, "dist-aot/bytecode/tla")]],
   ["native", [join(PACKAGE, "dist-aot/native/tla")]],
-  ["native-nocodegen", [join(PACKAGE, "dist-aot/nocodegen/tla")]],
 ];
 const programs = join(ROOT, "bench/programs");
 mkdirSync(programs, { recursive: true });
