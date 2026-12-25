@@ -1,0 +1,29 @@
+name: Runtime profile
+on:
+  push:
+    branches: [bun-profile]
+permissions:
+  contents: read
+jobs:
+  startup:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/packages/conformance/test/
+      - uses: oven-sh/setup-bun@v2
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+      - run: bun install --frozen-lockfile
+      - run: bun run --cwd packages/tla-ts build
+      - run: bun bench/startup.ts "$RUNNER_TEMP/startup"
+      - run: for part in tiny philosophers-4w typescript; do echo "PART $part"; bun bench/prof.ts "$RUNNER_TEMP/startup/$part"; done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: startup
+          path: ${{ runner.temp }}/startup
